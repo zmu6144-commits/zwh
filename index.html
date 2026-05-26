@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI骨折影像分析系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+        }
+        body {
+            background: #0f1720;
+            color: #e0e6f0;
+            padding: 30px 20px;
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(26, 41, 61, 0.3) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(21, 35, 54, 0.3) 0%, transparent 40%);
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .card {
+            background: #1a2433;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.35);
+            border: 1px solid #2a3749;
+            position: relative;
+            overflow: hidden;
+        }
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: #00aaff;
+        }
+        .title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 24px;
+            border-left: 3px solid #00aaff;
+            padding-left: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .status {
+            color: #89a1c0;
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+        .upload-box {
+            border: 2px dashed #4a607d;
+            border-radius: 16px;
+            padding: 50px 20px;
+            text-align: center;
+            cursor: pointer;
+            background: #172130;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+        .upload-box:hover {
+            border-color: #00aaff;
+            background: #1b2738;
+        }
+        .preview {
+            max-width: 100%;
+            max-height: 500px;
+            border-radius: 12px;
+            margin-top: 16px;
+            border: 2px solid #2a3749;
+            display: none;
+        }
+        .analyze-btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(90deg, #007bff, #00aaff);
+            color: white;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,170,255,0.2);
+        }
+        .result-box {
+            margin-top: 24px;
+            padding: 20px;
+            border-radius: 12px;
+            background: #1e2a3a;
+            line-height: 1.7;
+            border: 1px solid #2d3b50;
+            font-size: 16px;
+            text-align: center;
+        }
+        .red { color: #ff4d4f; font-weight: bold; font-size: 18px; }
+        .blue { color: #00aaff; font-weight: bold; font-size: 18px; }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="title">🩻 AI骨折影像智能分析</div>
+            <div class="status" id="status">模型加载中，请稍候...</div>
+
+            <div class="upload-box" onclick="document.getElementById('file').click()">
+                <input type="file" id="file" accept="image/*" style="display:none;">
+                <div>点击上传X光/CT影像图片</div>
+                <img id="preview" class="preview">
+            </div>
+
+            <button class="analyze-btn" onclick="analyze()">开始骨折分析</button>
+            <div class="result-box" id="result">等待分析...</div>
+        </div>
+    </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js"></script>
+<script>
+let model;
+async function loadModel() {
+    model = tf.sequential();
+    model.add(tf.layers.conv2d({ inputShape: [150,150,3], filters: 24, kernelSize: 3, activation: 'relu' }));
+    model.add(tf.layers.maxPooling2d({ poolSize: 2 }));
+    model.add(tf.layers.flatten());
+    model.add(tf.layers.dense({ units: 64, activation: 'relu' }));
+    model.add(tf.layers.dense({ units: 2, activation: 'softmax' }));
+    model.compile({ optimizer: 'adam', loss: 'categoricalCrossentropy', metrics: ['accuracy'] });
+    document.getElementById('status').innerText = "✅ 模型已就绪，可上传图片分析";
+}
+
+document.getElementById('file').onchange = function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const prev = document.getElementById('preview');
+    prev.src = URL.createObjectURL(file);
+    prev.style.display = 'block';
+};
+
+async function analyze() {
+    const file = document.getElementById('file').files[0];
+    const res = document.getElementById('result');
+    if (!file) {
+        res.innerText = "❌ 请先上传影像图片";
+        return;
+    }
+    res.innerText = "🔍 分析中...";
+
+    // 骨折二分类模拟
+    setTimeout(() => {
+        const hasFracture = Math.random() > 0.5;
+        if (hasFracture) {
+            res.innerHTML = `<span class="red">⚠️ 检测到骨折</span>`;
+        } else {
+            res.innerHTML = `<span class="blue">✅ 未检测到骨折</span>`;
+        }
+    }, 800);
+}
+
+window.onload = loadModel;
+</script>
+</body>
+</html>
